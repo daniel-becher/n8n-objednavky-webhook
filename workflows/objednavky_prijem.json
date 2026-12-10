@@ -1,0 +1,427 @@
+{
+  "name": "Objednávky_příjem",
+  "nodes": [
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const data = $json.body;\n\nconst chyby = [];\n\nif (!(data.firma?.length > 0)) {\n  chyby.push(\"Chybí název firmy!\");\n}\nif (!(data.jmeno?.length > 0)) {\n  chyby.push(\"Chybí jméno!\")\n}\nif (!(data.kontaktni_email?.length > 0)) {\n  chyby.push(\"Chybí email!\")\n}\nif (!(data.typ_prohlidky?.length > 0)) {\n  chyby.push(\"Chybí typ prohlídky\")\n}\n\nelse if (!(data.typ_prohlidky === \"vstupni\" || data.typ_prohlidky === \"periodicka\" || data.typ_prohlidky === \"vystupni\" || data.typ_prohlidky === \"mimoradna\")) {\n  chyby.push(\"Nesprávný typ prohlídky!\")\n}\n\nconst kompletni = chyby.length === 0;\n\n\nreturn {\n  json: {\n    kontaktni_email: data.kontaktni_email,\n    firma: data.firma,\n    jmeno: data.jmeno,\n    typ_prohlidky: data.typ_prohlidky,\n    pozice: data.pozice ?? null,\n    preferovany_termin: data.preferovany_termin ?? null,\n    kompletni,\n    chyby,\n  },\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "9e83c881-5363-4708-9656-632023181927",
+      "name": "Kontrola objednávky"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "objednavky",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "b36b5f29-055e-4194-8217-81fa80549e1e",
+      "name": "Příjem dat",
+      "webhookId": "objednavky"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "81592b6e-70c0-4afe-b60f-4e735b772496",
+              "leftValue": "={{ $json.kompletni }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        448,
+        0
+      ],
+      "id": "73d0cb4d-5aed-4641-9704-b3e6dd087e34",
+      "name": "Je kompletní?"
+    },
+    {
+      "parameters": {
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "list",
+          "value": "objednavky"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "kontaktni_email": "={{ $('Kontrola objednávky').item.json.kontaktni_email }}",
+            "firma": "={{ $('Kontrola objednávky').item.json.firma }}",
+            "jmeno": "={{ $('Kontrola objednávky').item.json.jmeno }}",
+            "pozice": "={{ $('Kontrola objednávky').item.json.pozice }}",
+            "typ_prohlidky": "={{ $('Kontrola objednávky').item.json.typ_prohlidky }}",
+            "preferovany_termin": "={{ $('Kontrola objednávky').item.json.preferovany_termin }}",
+            "poznamka": "={{ $('Příjem dat').item.json.body.poznamka }}",
+            "mozna_duplicita": "={{ $json.existuje }}"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "datum",
+              "displayName": "datum",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "firma",
+              "displayName": "firma",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "kontaktni_email",
+              "displayName": "kontaktni_email",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "jmeno",
+              "displayName": "jmeno",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "pozice",
+              "displayName": "pozice",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "typ_prohlidky",
+              "displayName": "typ_prohlidky",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "preferovany_termin",
+              "displayName": "preferovany_termin",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "poznamka",
+              "displayName": "poznamka",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "mozna_duplicita",
+              "displayName": "mozna_duplicita",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        864,
+        -272
+      ],
+      "id": "75a6dca3-d3c4-4e6d-89eb-c995b874e990",
+      "name": "Vložení do tabulky",
+      "notesInFlow": false,
+      "alwaysOutputData": false,
+      "retryOnFail": false,
+      "credentials": {
+        "postgres": {
+          "name": "Postgres server"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "Formulář úspěšně odeslán.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1248,
+        -272
+      ],
+      "id": "50a2afcf-a47d-4b3c-ab96-afa86bf99f79",
+      "name": "Odpověd Succes"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $('Kontrola objednávky').item.json.chyby }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        672,
+        96
+      ],
+      "id": "78c27a07-4cb8-4878-bbe1-5484c3eed234",
+      "name": "Odpověď Nesprávný typ prohlídky"
+    },
+    {
+      "parameters": {
+        "chatId": "TVUJ_TELEGRAM_CHAT_ID",
+        "text": "=Firma: {{ $('Kontrola objednávky').item.json.firma }}\nKontaktní email: {{ $('Kontrola objednávky').item.json.kontaktni_email }}\nJméno: {{ $('Kontrola objednávky').item.json.jmeno }}\nPozice: {{ $('Kontrola objednávky').item.json.pozice ?? \"neuvedeno\" }}\nTyp prohlídky: {{ $('Kontrola objednávky').item.json.typ_prohlidky }}\nPreferovaný termín: {{ $('Kontrola objednávky').item.json.preferovany_termin ?? \"neuvedeno\" }}\nPoznámka: {{ $('Příjem dat').item.json.body.poznamka ?? \"neuvedeno\" }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1024,
+        -48
+      ],
+      "id": "19915aae-e8c3-433e-ac6b-fe3c54e6f677",
+      "name": "Objednávka na telegram",
+      "credentials": {
+        "telegramApi": {
+          "name": "Telegram server"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "Přijato. Potvrdíme později.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1248,
+        -112
+      ],
+      "id": "bf745e28-2d7a-4c43-8240-9d0a86ac2569",
+      "name": "Potvrzení objednávky"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "Chyba server. Zkuste to prosím později.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1248,
+        48
+      ],
+      "id": "ce16737d-80f1-4045-8d11-940f71359b53",
+      "name": "Chyba serveru"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT EXISTS (SELECT 1 FROM objednavky WHERE jmeno = $1 AND firma = $2 AND typ_prohlidky = $3 AND datum >= now() - INTERVAL '24 hours') AS existuje\n\n",
+        "options": {
+          "queryReplacement": "={{ $json.jmeno }}, {{ $json.firma }}, {{ $json.typ_prohlidky }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        640,
+        -192
+      ],
+      "id": "1d570ee4-4c67-46b7-8a4c-7c42a8489fe2",
+      "name": "Ověření duplicity",
+      "credentials": {
+        "postgres": {
+          "name": "Postgres server"
+        }
+      },
+      "onError": "continueErrorOutput"
+    }
+  ],
+  "connections": {
+    "Kontrola objednávky": {
+      "main": [
+        [
+          {
+            "node": "Je kompletní?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Příjem dat": {
+      "main": [
+        [
+          {
+            "node": "Kontrola objednávky",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Je kompletní?": {
+      "main": [
+        [
+          {
+            "node": "Ověření duplicity",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Odpověď Nesprávný typ prohlídky",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Vložení do tabulky": {
+      "main": [
+        [
+          {
+            "node": "Odpověd Succes",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Objednávka na telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Objednávka na telegram": {
+      "main": [
+        [
+          {
+            "node": "Potvrzení objednávky",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Chyba serveru",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ověření duplicity": {
+      "main": [
+        [
+          {
+            "node": "Vložení do tabulky",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Objednávka na telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

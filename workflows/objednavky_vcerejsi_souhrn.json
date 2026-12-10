@@ -1,0 +1,183 @@
+{
+  "name": "Objednávky_včerejší_souhrn",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -240,
+        -32
+      ],
+      "id": "81cdea7b-a241-41cd-b8c3-e543dac94c70",
+      "name": "Časovač"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT typ_prohlidky, COUNT(typ_prohlidky) as Počet FROM objednavky WHERE datum AT TIME ZONE 'Europe/Prague' >= date_trunc('day', now() AT TIME ZONE 'Europe/Prague') - INTERVAL '1 day' AND datum AT TIME ZONE 'Europe/Prague' < date_trunc('day', now() AT TIME ZONE 'Europe/Prague') GROUP BY typ_prohlidky",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        0,
+        -32
+      ],
+      "id": "80a89588-2929-471c-854b-42b737e1b0d6",
+      "name": "Výběr včerejších prohlídek",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "name": "Postgres server"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const prohlidky = $input.all();\n\nconst kontaktni_email = \"prijemce@example.com\"\n\nconst pole_prohlidek = []\n\nfor (const item of prohlidky) {\n  if (item.json.typ_prohlidky?.length > 0) {\n   pole_prohlidek.push(`${item.json.typ_prohlidky}: ${item.json.počet}`)\n  }\n}\n\nlet text = \"\"\n\nif (pole_prohlidek.length > 0) {\n  text = `Dobrý den,\n  \nVčera přibyly tyto prohlídky: \n  \n${pole_prohlidek.join(\"\\n\")}\n  \nS pozdravem\nváš AI pomocník`;\n}\nelse {\n  text = `Dobrý den,\n\nVčera nepřibyly žádné nové objednávky.\n\nS pozdravem\nváš AI pomocník.`\n}\n\n  return [{\n    json: {\n      to: kontaktni_email,\n      subject: `Souhrn ze dne: ${$now.minus({ days: 1 }).toFormat(\"dd.MM.yyyy\")}`,\n      reply: text,\n    },\n  }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        256,
+        -144
+      ],
+      "id": "49cd45d7-ac6a-4b5b-b9e6-d148ccefe326",
+      "name": "Připrav email"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "emailType": "text",
+        "message": "={{ $json.reply }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        464,
+        -144
+      ],
+      "id": "704aa94a-2309-4215-ae4f-ac9a2bca4717",
+      "name": "Pošli email",
+      "alwaysOutputData": false,
+      "credentials": {
+        "gmailOAuth2": {
+          "name": "Gmail account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "chatId": "TVUJ_TELEGRAM_CHAT_ID",
+        "text": "Selhalo odeslání souhrnu včerejších objednávek přes gmail.",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        656,
+        -48
+      ],
+      "id": "62265876-0e10-4d56-b57d-3da708b2d90a",
+      "name": "Odešli chybovou hlášku",
+      "credentials": {
+        "telegramApi": {
+          "name": "Telegram server"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "TVUJ_TELEGRAM_CHAT_ID",
+        "text": "Postgres nefunguje správně.",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        256,
+        64
+      ],
+      "id": "225cc3fd-f8bb-40b1-8921-6f6ebfdc33de",
+      "name": "Odešli chybovou hlášku1",
+      "credentials": {
+        "telegramApi": {
+          "name": "Telegram server"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Časovač": {
+      "main": [
+        [
+          {
+            "node": "Výběr včerejších prohlídek",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Výběr včerejších prohlídek": {
+      "main": [
+        [
+          {
+            "node": "Připrav email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Odešli chybovou hlášku1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Připrav email": {
+      "main": [
+        [
+          {
+            "node": "Pošli email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pošli email": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Odešli chybovou hlášku",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Prague"
+  }
+}
